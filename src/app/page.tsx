@@ -224,7 +224,16 @@ export default function HomePage() {
       <div className="max-w-xl mx-auto py-20">
         <h1>Agentic Shaders</h1>
 
-        <div className="pt-6 flex flex-col gap-4">
+        <div className="pt-6 flex flex-col gap-2">
+          <Link href="/editor" className="text-white/70 hover:text-blue-600">
+            - Editor
+          </Link>
+          <Link href="/shader" className="text-white/70 hover:text-blue-600">
+            - Preview
+          </Link>
+        </div>
+
+        <div className="pt-8 flex flex-col gap-4">
           {Array.from(groups.entries()).map(([group, indices]) => (
             <div key={group}>
               <div className="text-white/30 mb-1">{group}</div>
@@ -236,7 +245,7 @@ export default function HomePage() {
                   return (
                     <div key={i} className="flex items-center gap-3">
                       <Link
-                        href={`/shader?s=${i}`}
+                        href={`/editor?s=${i}`}
                         className="text-white/70 hover:text-blue-600"
                       >
                         - {entry.name}
