@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agentic Shaders
 
-## Getting Started
+86+ production-ready WebGL shaders as copy-paste React components. Every shader was generated and refined by AI agents.
 
-First, run the development server:
+Built with Next.js, TypeScript, and raw WebGL — no Three.js, no dependencies.
+
+## What's inside
+
+- **86 fragment shaders** across 7 categories — Dots 3D, Dots Flat, Effects, Loops, Plasma, Raymarched, Procedural
+- **Copy as React component** — each shader exports as a self-contained component with props for every tweakable parameter
+- **Live preview** with real-time controls (speed, brightness, colors, etc.)
+- **Particle sphere demos** — 3D rotating sphere of dots and flag emojis, ported from SwiftUI/Metal
+
+## Shader categories
+
+| Category | Count | Description |
+|----------|-------|-------------|
+| Dots 3D | 29 | Perspective dot grids — ocean, mountains, helix, DNA, vortex, etc. |
+| Dots Flat | 20 | 2D dot patterns — matrix, spiral, Conway, lightning, etc. |
+| Loops | 20 | Seamless looping shapes — heart, infinity, flower, star, etc. |
+| Effects | 4 | Fractal clouds, ink smoke, liquid chrome, starfield |
+| Plasma | 5 | Solar, prism, spectrum, ember, lilac |
+| Raymarched | 1 | Ice cubes |
+| Procedural | 1 | Isometric city |
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to browse shaders.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Description |
+|-------|-------------|
+| `/` | Shader index — browse all shaders, copy code, open preview |
+| `/shader` | Live shader preview with real-time parameter controls |
+| `/sphere` | Rotating 3D particle sphere (Canvas 2D, 800 dots) |
+| `/sphere-docs` | Rotating 3D flag emoji sphere (CSS 3D transforms, 160 flags) |
+| `/sprite` | Orbiting emoji sprite demo |
 
-## Learn More
+## Using a shader in your project
 
-To learn more about Next.js, take a look at the following resources:
+Click **[copy code]** next to any shader on the home page. You get a complete React component:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```tsx
+// Drop into your project — zero dependencies beyond React
+import OceanShader from "./OceanShader";
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+// Default settings
+<OceanShader />
 
-## Deploy on Vercel
+// Custom settings
+<OceanShader
+  uniforms={{
+    speed: 1.5,
+    brightness: 1.0,
+    tint: [0.6, 0.85, 1.0],
+  }}
+/>
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Every `const float` and `const vec3` in the shader source is automatically exposed as a tweakable uniform prop.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Tech stack
+
+- **Next.js 16** (App Router)
+- **React 19**
+- **TypeScript**
+- **Tailwind v4**
+- **Raw WebGL** (no abstractions)
+- **Canvas 2D** (particle demos)
+- **CSS 3D transforms** (flag sphere)
+
+## License
+
+MIT
