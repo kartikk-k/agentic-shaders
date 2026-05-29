@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { SHADERS } from "./shader/shaders";
+import { SHADERS } from "@/components/shaders";
 
 // Extract tweakable params from shader source (same regex as shaderParams.ts)
 function extractParams(glsl: string) {
@@ -27,12 +27,9 @@ function extractParams(glsl: string) {
   return { floats, vec3s };
 }
 
-function generateCopyCode(
-  shaderName: string,
-  group: string,
-  shaderIdx: number
-) {
+function generateCopyCode(shaderIdx: number) {
   const entry = SHADERS[shaderIdx];
+  const { name: shaderName, group } = entry;
   const params = extractParams(entry.shader);
 
   const paramComments = [
@@ -212,8 +209,7 @@ export default function HomePage() {
   }, []);
 
   const handleCopy = async (idx: number) => {
-    const entry = SHADERS[idx];
-    const code = generateCopyCode(entry.name, entry.group, idx);
+    const code = generateCopyCode(idx);
     await navigator.clipboard.writeText(code);
     setCopiedIdx(idx);
     setTimeout(() => setCopiedIdx(null), 2000);
@@ -226,10 +222,7 @@ export default function HomePage() {
 
         <div className="pt-6 flex flex-col gap-2">
           <Link href="/editor" className="text-white/70 hover:text-blue-600">
-            - Editor
-          </Link>
-          <Link href="/shader" className="text-white/70 hover:text-blue-600">
-            - Preview
+            - /Editor
           </Link>
         </div>
 
@@ -243,7 +236,7 @@ export default function HomePage() {
                   const isCopied = copiedIdx === i;
 
                   return (
-                    <div key={i} className="flex items-center gap-3">
+                    <div key={SHADERS[i].name + '-' + SHADERS[i].group} className="flex items-center gap-3">
                       <Link
                         href={`/editor?s=${i}`}
                         className="text-white/70 hover:text-blue-600"
@@ -251,6 +244,7 @@ export default function HomePage() {
                         - {entry.name}
                       </Link>
                       <button
+                        type="button"
                         onClick={() => handleCopy(i)}
                         className="text-white/30 hover:text-blue-600 cursor-pointer normal-case tracking-normal"
                       >

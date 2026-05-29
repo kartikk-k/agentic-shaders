@@ -2,11 +2,11 @@
 
 import { useState, useMemo, useCallback, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import ShaderCanvas from "../shader/ShaderCanvas";
-import { SHADERS } from "../shader/shaders";
-import { parseShader } from "../shader/shaderParams";
-import { SHADER_META } from "./shaderMeta";
-import { generateCode } from "./generateCode";
+import ShaderCanvas from "@/components/ShaderCanvas";
+import { SHADERS } from "@/components/shaders";
+import { parseShader } from "@/components/shaderParams";
+import { SHADER_META } from "@/components/shaderMeta";
+import { generateCode } from "@/components/generateCode";
 
 function rgbToHex(r: number, g: number, b: number): string {
   const to = (v: number) =>
@@ -22,6 +22,11 @@ function hexToRgb(hex: string): [number, number, number] {
     parseInt(hex.slice(3, 5), 16) / 255,
     parseInt(hex.slice(5, 7), 16) / 255,
   ];
+}
+
+function sliderFillBackground(value: number, min: number, max: number): string {
+  const pct = ((value - min) / (max - min)) * 100;
+  return `linear-gradient(to right, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.25) ${pct}%, rgba(255,255,255,0.06) ${pct}%, rgba(255,255,255,0.06) 100%)`;
 }
 
 function EditorInner() {
@@ -55,17 +60,15 @@ function EditorInner() {
   const filteredGroups = useMemo(() => {
     const map = new Map<string, number[]>();
     SHADERS.forEach((s, i) => {
-      if (s.group === "Dots 3D" || s.group === "Dots Flat") {
-        const arr = map.get(s.group) || [];
-        arr.push(i);
-        map.set(s.group, arr);
-      }
+      const arr = map.get(s.group) || [];
+      arr.push(i);
+      map.set(s.group, arr);
     });
     return map;
   }, []);
 
   const entry = SHADERS[active];
-  const parsed = useMemo(() => parseShader(entry.shader), [active, entry.shader]);
+  const parsed = useMemo(() => parseShader(entry.shader), [entry.shader]);
   const meta = SHADER_META[entry.name];
 
   const uniforms = useMemo(() => {
@@ -74,12 +77,9 @@ function EditorInner() {
     return u;
   }, [parsed.defaults, overrides]);
 
-  const handleChange = useCallback(
-    (uniform: string, value: number | number[]) => {
-      setOverrides((prev) => ({ ...prev, [uniform]: value }));
-    },
-    []
-  );
+  const handleChange = useCallback((uniform: string, value: number | number[]) => {
+    setOverrides((prev) => ({ ...prev, [uniform]: value }));
+  }, []);
 
   const handleSelect = useCallback((i: number) => {
     setActive(i);
@@ -106,7 +106,6 @@ function EditorInner() {
     setCollapsedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
   }, []);
 
-  // Separate color params and float params
   const colorParams = parsed.params.filter((p) => p.type === "color");
   const floatParams = parsed.params.filter((p) => p.type === "float");
 
@@ -153,21 +152,23 @@ function EditorInner() {
       {/* ── Canvas (full area) ── */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <div className="h-12 flex items-center justify-between px-4 border-b border-white/5 bg-black/40 backdrop-blur-sm shrink-0 z-10">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-white/30 font-mono">{entry.group} /</span>
-            <span className="text-sm text-white font-mono font-medium">{entry.name}</span>
+        <div className={`h-12 flex items-center justify-between px-4 border-b border-white/5 bg-white/20 backdrop-blur-2xl shrink-0 z-10 ${sidebarVisible ? 'pr-[350px]' : ''}`}>
+          <div className="flex items-center gap-2 uppercase text-xs">
+            <span className="text-white/60 font-mono">{entry.group} /</span>
+            <span className="text-white font-mono font-medium">{entry.name}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleReset}
-              className="px-3 py-1.5 rounded-md text-xs font-mono cursor-pointer text-white/40 hover:text-white/70 hover:bg-white/5 transition-colors"
+              className="px-3 py-1.5 rounded-md uppercase text-xs font-mono cursor-pointer text-white/60 hover:text-white/70 hover:bg-white/5 transition-colors"
             >
               Reset
             </button>
             <button
+              type="button"
               onClick={handleCopy}
-              className={`px-4 py-1.5 rounded-md text-xs font-mono font-medium cursor-pointer transition-all ${
+              className={`px-4 py-1.5 rounded-md text-xs uppercase font-mono font-medium cursor-pointer transition-all ${
                 copied
                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                   : "bg-white/10 text-white hover:bg-white/15 border border-white/10"
@@ -201,6 +202,7 @@ function EditorInner() {
             return (
               <div key={group}>
                 <button
+                  type="button"
                   onClick={() => toggleGroup(group)}
                   className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-white/3 transition-colors cursor-pointer"
                 >
@@ -221,7 +223,8 @@ function EditorInner() {
                   <div className="px-3 pb-2 flex flex-wrap gap-1">
                     {indices.map((i) => (
                       <button
-                        key={i}
+                        type="button"
+                        key={SHADERS[i].name + '-' + SHADERS[i].group}
                         onClick={() => handleSelect(i)}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-mono cursor-pointer transition-all ${
                           active === i
@@ -288,6 +291,7 @@ function EditorInner() {
                       <input
                         type="color"
                         value={hex}
+                        aria-label={label}
                         onChange={(e) => handleChange(p.uniform, hexToRgb(e.target.value))}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       />
@@ -343,11 +347,10 @@ function EditorInner() {
                       max={max}
                       step={step}
                       value={val}
+                      aria-label={label}
                       onChange={(e) => handleChange(p.uniform, parseFloat(e.target.value))}
                       className="editor-slider"
-                      style={{
-                        background: `linear-gradient(to right, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.25) ${((val - min) / (max - min)) * 100}%, rgba(255,255,255,0.06) ${((val - min) / (max - min)) * 100}%, rgba(255,255,255,0.06) 100%)`,
-                      }}
+                      style={{ background: sliderFillBackground(val, min, max) }}
                     />
                   </div>
                 );

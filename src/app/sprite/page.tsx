@@ -387,7 +387,7 @@ export default function OrbitingLogosPage() {
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-white">
-      <canvas ref={canvasRef} className="w-[400px] h-[400px]" />
+      <canvas ref={canvasRef} className="size-[400px]" />
     </div>
   );
 }
