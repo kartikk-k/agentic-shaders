@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import ShaderCanvas from "@/components/ShaderCanvas";
 import { SHADERS } from "@/components/shaders";
 import { parseShader } from "@/components/shaderParams";
@@ -30,10 +31,21 @@ const RANDOM_CLAMPS: Record<string, { min: number; max: number }> = {
   speed: { min: 0.3, max: 2.0 },
 };
 
-export default function HomePage() {
+function HomeInner() {
+  const searchParams = useSearchParams();
+  const initialIdx = (() => {
+    const s = searchParams.get("s");
+    if (s !== null) {
+      const n = parseInt(s, 10);
+      if (!isNaN(n) && n >= 0 && n < SHADERS.length) return n;
+    }
+    return 0;
+  })();
+  const initialEdit = searchParams.get("s") !== null;
+
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [editOpen, setEditOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(initialIdx);
+  const [editOpen, setEditOpen] = useState(initialEdit);
   const [overrides, setOverrides] = useState<Record<string, number | number[]>>({});
 
   const groups = useMemo(() => {
@@ -303,4 +315,8 @@ export default function HomePage() {
       )}
     </div>
   );
+}
+
+export default function HomePage() {
+  return <Suspense><HomeInner /></Suspense>;
 }
