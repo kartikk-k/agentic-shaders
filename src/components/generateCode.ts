@@ -220,10 +220,10 @@ ${uniformLines.join("\n")}
   return <canvas ref={canvasRef} className={className} style={{ width: "100%", height: "100%" }} />;
 }
 
-// Usage:
-//   <${componentName} />
+// Usage (fullscreen background):
+//   <${componentName} className="w-screen h-screen fixed top-0 left-0" />
 //
-// Override settings at runtime:
-//   <${componentName} uniforms={{ speed: 2.0, brightness: 1.5 }} />
+// With custom settings:
+//   <${componentName} uniforms={{ speed: 2.0, brightness: 1.5 }} className="w-screen h-screen fixed top-0 left-0" />
 `;
 }
