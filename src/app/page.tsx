@@ -46,6 +46,7 @@ function HomeInner() {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [activeIdx, setActiveIdx] = useState(initialIdx);
   const [editOpen, setEditOpen] = useState(initialEdit);
+  const [listOpen, setListOpen] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, number | number[]>>({});
 
   const groups = useMemo(() => {
@@ -154,13 +155,30 @@ function HomeInner() {
         .hp-slider::-moz-range-track { height: 5px; border-radius: 3px; border: none; background: transparent; }
       `}</style>
 
+      {/* Mobile backdrop for shader list */}
+      {listOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-20 bg-black/60"
+          onClick={() => setListOpen(false)}
+        />
+      )}
+
       {/* Left: shader list */}
-      <div className="w-[260px] shrink-0 border-r border-white/5 overflow-y-auto font-mono text-xs">
-        <div className="px-4 pt-6 pb-3">
+      <div
+        className={`fixed md:static inset-y-0 left-0 z-30 w-[260px] max-w-[80vw] shrink-0 border-r border-white/5 overflow-y-auto font-mono text-xs bg-[#242424] transition-transform duration-200 md:transition-none ${
+          listOpen ? "translate-x-0" : "-translate-x-full"
+        } md:translate-x-0`}
+      >
+        <div className="px-4 pt-6 pb-3 flex items-center justify-between">
           <h1 className="text-sm text-white uppercase tracking-widest">Agentic Shaders</h1>
-          {/* <div className="mt-3 flex flex-col gap-1">
-            <Link href="/grid" className="text-white/40 hover:text-white/70 uppercase tracking-wider">- /grid</Link>
-          </div> */}
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setListOpen(false)}
+            className="md:hidden text-white/40 hover:text-white/80 cursor-pointer text-base leading-none px-1"
+          >
+            ✕
+          </button>
         </div>
         {Array.from(groups.entries()).map(([group, indices]) => (
           <div key={group} className="mb-1">
@@ -169,8 +187,8 @@ function HomeInner() {
               <div
                 key={SHADERS[i].name + "-" + SHADERS[i].group}
                 ref={activeIdx === i ? (el) => { el?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } : undefined}
-                className={`flex items-center justify-between px-4 py-1 cursor-pointer transition-colors ${activeIdx === i ? "bg-white/10 text-white" : "text-white/40 hover:text-white/60 hover:bg-white/3"}`}
-                onClick={() => setActiveIdx(i)}
+                className={`flex items-center justify-between px-4 py-1.5 md:py-1 cursor-pointer transition-colors ${activeIdx === i ? "bg-white/10 text-white" : "text-white/40 hover:text-white/60 hover:bg-white/3"}`}
+                onClick={() => { setActiveIdx(i); setListOpen(false); }}
               >
                 <span>{SHADERS[i].name}</span>
                 <button
@@ -188,13 +206,23 @@ function HomeInner() {
 
       {/* Center: shader preview */}
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-10 flex items-center justify-between pl-4 pr-2 border-b border-white/5 shrink-0">
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-white/30 uppercase tracking-wider">{entry.group} /</span>
-            <span className="text-white uppercase tracking-wider">{entry.name}</span>
+        <div className="h-10 flex items-center justify-between gap-2 pl-3 md:pl-4 pr-2 border-b border-white/5 shrink-0">
+          <div className="flex items-center gap-2 font-mono text-xs min-w-0">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setListOpen(true)}
+              className="md:hidden flex flex-col justify-center gap-[3px] w-5 h-5 shrink-0 cursor-pointer text-white/60 hover:text-white"
+            >
+              <span className="block h-px w-4 bg-current" />
+              <span className="block h-px w-4 bg-current" />
+              <span className="block h-px w-4 bg-current" />
+            </button>
+            <span className="text-white/30 uppercase tracking-wider shrink-0">{entry.group} /</span>
+            <span className="text-white uppercase tracking-wider truncate">{entry.name}</span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-[10px]">
-            <span className="text-white/50 mr-1">↑↓</span>
+          <div className="flex items-center gap-2 font-mono text-[10px] shrink-0">
+            <span className="hidden sm:inline text-white/50 mr-1">↑↓</span>
             <button
               type="button"
               onClick={() => handleCopy(activeIdx)}
@@ -205,7 +233,7 @@ function HomeInner() {
               }`}
             >
               {copiedIdx === activeIdx ? "Copied!" : "Copy"}
-              <span className="ml-1.5 text-white/20">⌘C</span>
+              <span className="hidden sm:inline ml-1.5 text-white/20">⌘C</span>
             </button>
             <button
               type="button"
@@ -217,7 +245,7 @@ function HomeInner() {
               }`}
             >
               Edit
-              <span className="ml-1.5 text-white/20">⌘.</span>
+              <span className="hidden sm:inline ml-1.5 text-white/20">⌘.</span>
             </button>
           </div>
         </div>
@@ -226,12 +254,28 @@ function HomeInner() {
         </div>
       </div>
 
+      {/* Mobile backdrop for edit panel */}
+      {editOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-20 bg-black/60"
+          onClick={() => setEditOpen(false)}
+        />
+      )}
+
       {/* Right: edit sidebar — conditionally rendered */}
       {editOpen && (
-        <div className="w-[300px] shrink-0 border-l border-white/5 bg-[#242424] overflow-y-auto font-mono text-xs">
+        <div className="fixed md:static inset-y-0 right-0 z-30 w-[300px] max-w-[85vw] shrink-0 border-l border-white/5 bg-[#242424] overflow-y-auto font-mono text-xs">
           <div className="px-3 pt-3 pb-2 flex items-center justify-between border-b border-white/5">
             <span className="text-[10px] uppercase tracking-widest text-white/30">Edit</span>
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Close edit panel"
+                onClick={() => setEditOpen(false)}
+                className="md:hidden text-white/40 hover:text-white/80 cursor-pointer text-base leading-none px-1 mr-0.5"
+              >
+                ✕
+              </button>
               <button type="button" onClick={randomize} className="px-2.5 py-1  border-white/10 bg-white/5 text-[10px] text-white/50 hover:bg-white/10 hover:text-white/80 cursor-pointer uppercase tracking-wider transition-colors">
                 Random <span className="text-white/25">R</span>
               </button>
