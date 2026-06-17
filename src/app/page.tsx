@@ -48,6 +48,8 @@ function HomeInner() {
   const [editOpen, setEditOpen] = useState(initialEdit);
   const [listOpen, setListOpen] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, number | number[]>>({});
+  // Global across shaders — drops the background and emits premultiplied alpha.
+  const [transparent, setTransparent] = useState(false);
 
   const groups = useMemo(() => {
     const map = new Map<string, number[]>();
@@ -66,8 +68,9 @@ function HomeInner() {
   const uniforms = useMemo(() => {
     const u: Record<string, number | number[]> = { ...parsed.defaults };
     for (const [k, v] of Object.entries(overrides)) u[k] = v;
+    u.transparentBg = transparent ? 1 : 0;
     return u;
-  }, [parsed.defaults, overrides]);
+  }, [parsed.defaults, overrides, transparent]);
 
   const colorParams = parsed.params.filter((p) => p.type === "color");
   const floatParams = parsed.params.filter((p) => p.type === "float");
@@ -106,11 +109,11 @@ function HomeInner() {
 
   const handleCopy = useCallback(async (idx: number) => {
     const e = SHADERS[idx];
-    const code = generateCode(e.name, e.group, e.shader, uniforms as Record<string, number | [number, number, number]>, SHADER_META[e.name]);
+    const code = generateCode(e.name, e.group, e.shader, uniforms as Record<string, number | [number, number, number]>, SHADER_META[e.name], transparent);
     await navigator.clipboard.writeText(code);
     setCopiedIdx(idx);
     setTimeout(() => setCopiedIdx(null), 2000);
-  }, [uniforms]);
+  }, [uniforms, transparent]);
 
   const handleCopyRef = useRef(() => handleCopy(activeIdx));
   handleCopyRef.current = () => handleCopy(activeIdx);
@@ -249,7 +252,20 @@ function HomeInner() {
             </button>
           </div>
         </div>
-        <div className="flex-1 relative">
+        <div
+          className="flex-1 relative"
+          style={
+            transparent
+              ? {
+                  backgroundColor: "#1a1a1a",
+                  backgroundImage:
+                    "linear-gradient(45deg, #2c2c2c 25%, transparent 25%), linear-gradient(-45deg, #2c2c2c 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2c2c2c 75%), linear-gradient(-45deg, transparent 75%, #2c2c2c 75%)",
+                  backgroundSize: "20px 20px",
+                  backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+                }
+              : undefined
+          }
+        >
           <ShaderCanvas key={activeIdx} fragmentShader={parsed.source} uniforms={uniforms} />
         </div>
       </div>
@@ -290,6 +306,30 @@ function HomeInner() {
               <p className="text-[11px] text-white/30 leading-relaxed normal-case tracking-normal">{meta.description}</p>
             </div>
           )}
+
+          <div className="px-4 py-3 border-b border-white/5">
+            <div className="text-[9px] uppercase tracking-widest text-white/20 mb-2">Background</div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={transparent}
+              onClick={() => setTransparent((v) => !v)}
+              className="flex items-center justify-between w-full cursor-pointer group"
+            >
+              <span className="text-[11px] text-white/50 group-hover:text-white/70">Transparent</span>
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                  transparent ? "bg-emerald-500/60" : "bg-white/10"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                    transparent ? "translate-x-3.5" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
 
           {colorParams.length > 0 && (
             <div className="px-4 py-3 border-b border-white/5">

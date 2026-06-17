@@ -3,6 +3,7 @@ precision mediump float;
 
 uniform vec2 u_resolution;
 uniform float u_time;
+uniform float transparentBg;
 
 const float speed = 1.0;
 const float brightness = 1.3;
@@ -15,6 +16,17 @@ const float vignette = 1.0;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+// Transparent-background support: when transparentBg is enabled, the
+// background is dropped and the effect is emitted with premultiplied alpha
+// so it composites over whatever sits behind the canvas. When disabled this
+// is a no-op and the original opaque output is preserved exactly.
+vec4 composite(vec3 color) {
+  if (transparentBg < 0.5) return vec4(color, 1.0);
+  vec3 fg = max(color - background, 0.0);
+  float a = clamp(max(max(fg.r, fg.g), fg.b), 0.0, 1.0);
+  return vec4(fg, a);
 }
 
 void main() {
@@ -66,6 +78,6 @@ void main() {
   vig = clamp(vig, 0.0, 1.0);
   color *= vig;
 
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = composite(color);
 }
 `;

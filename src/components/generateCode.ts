@@ -10,7 +10,8 @@ export function generateCode(
   group: string,
   shaderSource: string,
   currentValues: Record<string, ParamValue>,
-  meta?: ShaderMeta
+  meta?: ShaderMeta,
+  transparent = false
 ): string {
   // Extract const floats and vec3s from global scope
   const mainIdx = shaderSource.search(
@@ -92,6 +93,8 @@ export function generateCode(
   for (const v of vec3s) {
     uniformLines.push(`    ${v.name}: [${v.value.map((n) => n.toFixed(2)).join(", ")}],`);
   }
+  // Transparent background toggle (1 = drop background, emit premultiplied alpha).
+  uniformLines.push(`    transparentBg: ${transparent ? "1" : "0"},`);
 
   return `// ${group} / ${shaderName}
 // ${meta?.description || "WebGL shader component"}
