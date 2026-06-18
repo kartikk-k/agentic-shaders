@@ -27,7 +27,11 @@ export default function ShaderCanvas({
     const canvasEl = canvasRef.current;
     if (!canvasEl) return;
 
-    const glCtx = canvasEl.getContext("webgl", { antialias: false });
+    const glCtx = canvasEl.getContext("webgl", {
+      antialias: false,
+      alpha: true,
+      premultipliedAlpha: true,
+    });
     if (!glCtx) return;
 
     // Local aliases to satisfy TypeScript's closure narrowing

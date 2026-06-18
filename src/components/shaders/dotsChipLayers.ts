@@ -3,6 +3,7 @@ precision highp float;
 
 uniform vec2 u_resolution;
 uniform float u_time;
+uniform float transparentBg;
 
 const float speed = 1.0;
 const float brightness = 1.4;
@@ -100,6 +101,17 @@ float chipLayersHeight(float x, float z, float t, float amp, float ps) {
   return h * damp * amp;
 }
 
+// Transparent-background support: when transparentBg is enabled, the
+// background is dropped and the effect is emitted with premultiplied alpha
+// so it composites over whatever sits behind the canvas. When disabled this
+// is a no-op and the original opaque output is preserved exactly.
+vec4 composite(vec3 color) {
+  if (transparentBg < 0.5) return vec4(color, 1.0);
+  vec3 fg = max(color - background, 0.0);
+  float a = clamp(max(max(fg.r, fg.g), fg.b), 0.0, 1.0);
+  return vec4(fg, a);
+}
+
 void main() {
   vec2 size = u_resolution;
   vec2 position = gl_FragCoord.xy;
@@ -110,7 +122,7 @@ void main() {
 
   float yFromHorizon = uv.y - horizon;
   if (yFromHorizon < 0.002) {
-    gl_FragColor = vec4(background, 1.0);
+    gl_FragColor = composite(background);
     return;
   }
 
@@ -193,6 +205,6 @@ void main() {
   accum *= vig;
 
   vec3 col = mix(background, accum, clamp(length(accum) * 2.0, 0.0, 1.0));
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = composite(col);
 }
 `;
