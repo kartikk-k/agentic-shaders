@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import ShaderCanvas from "@/components/ShaderCanvas";
+import ShaderCanvas, { type ShaderCanvasHandle } from "@/components/ShaderCanvas";
 import { SHADERS } from "@/components/shaders";
 import { parseShader } from "@/components/shaderParams";
 import { SHADER_META } from "@/components/shaderMeta";
@@ -44,6 +44,7 @@ function HomeInner() {
   const initialEdit = searchParams.get("s") !== null;
 
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [imageStatus, setImageStatus] = useState<"idle" | "copied" | "error">("idle");
   const [activeIdx, setActiveIdx] = useState(initialIdx);
   const [editOpen, setEditOpen] = useState(initialEdit);
   const [listOpen, setListOpen] = useState(false);
@@ -117,6 +118,23 @@ function HomeInner() {
 
   const handleCopyRef = useRef(() => handleCopy(activeIdx));
   handleCopyRef.current = () => handleCopy(activeIdx);
+
+  const canvasRef = useRef<ShaderCanvasHandle>(null);
+
+  const handleCopyImage = useCallback(async () => {
+    try {
+      const blob = await canvasRef.current?.capturePNG();
+      if (!blob) throw new Error("Failed to capture canvas");
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      setImageStatus("copied");
+    } catch (err) {
+      console.error("Copy image failed:", err);
+      setImageStatus("error");
+    }
+    setTimeout(() => setImageStatus("idle"), 2000);
+  }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -240,6 +258,24 @@ function HomeInner() {
             </button>
             <button
               type="button"
+              onClick={handleCopyImage}
+              title="Copy the rendered shader as a PNG image"
+              className={`px-3 py-1 cursor-pointer transition-colors uppercase tracking-wider ${
+                imageStatus === "copied"
+                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                  : imageStatus === "error"
+                  ? "bg-red-500/15 border-red-500/30 text-red-400"
+                  : "bg-white/5 border-white/10 text-white/50 hover:bg-white/10 hover:text-white/80"
+              }`}
+            >
+              {imageStatus === "copied"
+                ? "Copied!"
+                : imageStatus === "error"
+                ? "Failed"
+                : "Copy PNG"}
+            </button>
+            <button
+              type="button"
               onClick={() => setEditOpen((v) => !v)}
               className={`px-3 py-1  cursor-pointer transition-colors uppercase tracking-wider ${
                 editOpen
@@ -266,7 +302,7 @@ function HomeInner() {
               : undefined
           }
         >
-          <ShaderCanvas key={activeIdx} fragmentShader={parsed.source} uniforms={uniforms} />
+          <ShaderCanvas ref={canvasRef} key={activeIdx} fragmentShader={parsed.source} uniforms={uniforms} />
         </div>
       </div>
 

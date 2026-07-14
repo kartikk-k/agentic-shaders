@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 const VERTEX_SHADER = `
 attribute vec2 a_position;
@@ -9,16 +9,36 @@ void main() {
 }
 `;
 
+export interface ShaderCanvasHandle {
+  /** Grab the currently rendered frame as a PNG blob. Resolves null on failure. */
+  capturePNG: () => Promise<Blob | null>;
+}
+
 interface ShaderCanvasProps {
   fragmentShader: string;
   uniforms?: Record<string, number | number[]>;
+  ref?: Ref<ShaderCanvasHandle>;
 }
 
 export default function ShaderCanvas({
   fragmentShader,
   uniforms,
+  ref,
 }: ShaderCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      capturePNG: () =>
+        new Promise<Blob | null>((resolve) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return resolve(null);
+          canvas.toBlob((blob) => resolve(blob), "image/png");
+        }),
+    }),
+    []
+  );
   const rafRef = useRef<number>(0);
   const uniformsRef = useRef(uniforms);
   uniformsRef.current = uniforms;
@@ -31,6 +51,8 @@ export default function ShaderCanvas({
       antialias: false,
       alpha: true,
       premultipliedAlpha: true,
+      // Required so the drawing buffer can be read back via canvas.toBlob().
+      preserveDrawingBuffer: true,
     });
     if (!glCtx) return;
 
