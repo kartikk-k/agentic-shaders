@@ -12,6 +12,12 @@ void main() {
 export interface ShaderCanvasHandle {
   /** Grab the currently rendered frame as a PNG blob. Resolves null on failure. */
   capturePNG: () => Promise<Blob | null>;
+  /**
+   * Wrap the currently rendered frame as an SVG document. A shader is raster
+   * output, so the frame is embedded as a base64 PNG inside an <image>.
+   * Returns null on failure.
+   */
+  captureSVG: () => string | null;
 }
 
 interface ShaderCanvasProps {
@@ -36,6 +42,20 @@ export default function ShaderCanvas({
           if (!canvas) return resolve(null);
           canvas.toBlob((blob) => resolve(blob), "image/png");
         }),
+      captureSVG: () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return null;
+        const { width, height } = canvas;
+        const dataUrl = canvas.toDataURL("image/png");
+        return (
+          `<svg xmlns="http://www.w3.org/2000/svg" ` +
+          `width="${width}" height="${height}" ` +
+          `viewBox="0 0 ${width} ${height}">` +
+          `<image width="${width}" height="${height}" ` +
+          `preserveAspectRatio="none" href="${dataUrl}"/>` +
+          `</svg>`
+        );
+      },
     }),
     []
   );
