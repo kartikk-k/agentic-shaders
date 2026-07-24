@@ -139,33 +139,28 @@ function HomeInner() {
 
   const handleCopySVG = useCallback(async () => {
     try {
-      const svg = canvasRef.current?.captureSVG();
+      const svg = canvasRef.current?.captureSVG({ includeBackground: !transparent });
       if (!svg) throw new Error("Failed to capture canvas");
-      // Write both an svg+xml flavor and a plain-text fallback so it pastes
-      // into vector editors and code editors alike.
-      const blob = new Blob([svg], { type: "image/svg+xml" });
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "image/svg+xml": blob,
-          "text/plain": new Blob([svg], { type: "text/plain" }),
-        }),
-      ]);
+      // Write both an svg+xml flavor and a plain-text copy so it pastes into
+      // vector editors and code editors alike.
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "image/svg+xml": new Blob([svg], { type: "image/svg+xml" }),
+            "text/plain": new Blob([svg], { type: "text/plain" }),
+          }),
+        ]);
+      } catch {
+        // Some browsers reject the svg+xml clipboard type — fall back to text.
+        await navigator.clipboard.writeText(svg);
+      }
       setSvgStatus("copied");
     } catch (err) {
       console.error("Copy SVG failed:", err);
-      // Fallback for browsers that reject the svg+xml clipboard type.
-      try {
-        const svg = canvasRef.current?.captureSVG();
-        if (!svg) throw err;
-        await navigator.clipboard.writeText(svg);
-        setSvgStatus("copied");
-      } catch (fallbackErr) {
-        console.error("Copy SVG text fallback failed:", fallbackErr);
-        setSvgStatus("error");
-      }
+      setSvgStatus("error");
     }
     setTimeout(() => setSvgStatus("idle"), 2000);
-  }, []);
+  }, [transparent]);
 
   // Keyboard shortcuts
   useEffect(() => {
