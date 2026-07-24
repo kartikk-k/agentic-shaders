@@ -45,6 +45,7 @@ function HomeInner() {
 
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [imageStatus, setImageStatus] = useState<"idle" | "copied" | "error">("idle");
+  const [svgStatus, setSvgStatus] = useState<"idle" | "copied" | "error">("idle");
   const [activeIdx, setActiveIdx] = useState(initialIdx);
   const [editOpen, setEditOpen] = useState(initialEdit);
   const [listOpen, setListOpen] = useState(false);
@@ -135,6 +136,31 @@ function HomeInner() {
     }
     setTimeout(() => setImageStatus("idle"), 2000);
   }, []);
+
+  const handleCopySVG = useCallback(async () => {
+    try {
+      const svg = canvasRef.current?.captureSVG({ includeBackground: !transparent });
+      if (!svg) throw new Error("Failed to capture canvas");
+      // Write both an svg+xml flavor and a plain-text copy so it pastes into
+      // vector editors and code editors alike.
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "image/svg+xml": new Blob([svg], { type: "image/svg+xml" }),
+            "text/plain": new Blob([svg], { type: "text/plain" }),
+          }),
+        ]);
+      } catch {
+        // Some browsers reject the svg+xml clipboard type — fall back to text.
+        await navigator.clipboard.writeText(svg);
+      }
+      setSvgStatus("copied");
+    } catch (err) {
+      console.error("Copy SVG failed:", err);
+      setSvgStatus("error");
+    }
+    setTimeout(() => setSvgStatus("idle"), 2000);
+  }, [transparent]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -273,6 +299,24 @@ function HomeInner() {
                 : imageStatus === "error"
                 ? "Failed"
                 : "Copy PNG"}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySVG}
+              title="Copy the rendered shader as an SVG (raster frame embedded)"
+              className={`px-3 py-1 cursor-pointer transition-colors uppercase tracking-wider ${
+                svgStatus === "copied"
+                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                  : svgStatus === "error"
+                  ? "bg-red-500/15 border-red-500/30 text-red-400"
+                  : "bg-white/5 border-white/10 text-white/50 hover:bg-white/10 hover:text-white/80"
+              }`}
+            >
+              {svgStatus === "copied"
+                ? "Copied!"
+                : svgStatus === "error"
+                ? "Failed"
+                : "Copy SVG"}
             </button>
             <button
               type="button"

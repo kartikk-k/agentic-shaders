@@ -12,6 +12,14 @@ void main() {
 export interface ShaderCanvasHandle {
   /** Grab the currently rendered frame as a PNG blob. Resolves null on failure. */
   capturePNG: () => Promise<Blob | null>;
+  /**
+   * Convert the currently rendered frame into a real vector SVG. Every shader
+   * here is a dot-matrix pattern, so the frame is resampled into a dot screen
+   * of true <circle> elements — radius driven by brightness above the
+   * background, fill taken from each dot's own color. The result scales and is
+   * editable, unlike a raster embed. Returns null on failure.
+   */
+  captureSVG: (opts?: { includeBackground?: boolean }) => string | null;
 }
 
 interface ShaderCanvasProps {
@@ -36,6 +44,126 @@ export default function ShaderCanvas({
           if (!canvas) return resolve(null);
           canvas.toBlob((blob) => resolve(blob), "image/png");
         }),
+      captureSVG: (opts) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return null;
+        const W = canvas.width;
+        const H = canvas.height;
+        if (!W || !H) return null;
+
+        // Read the rendered pixels back through a 2D context.
+        const off = document.createElement("canvas");
+        off.width = W;
+        off.height = H;
+        const ctx = off.getContext("2d");
+        if (!ctx) return null;
+        ctx.drawImage(canvas, 0, 0);
+        let pixels: Uint8ClampedArray;
+        try {
+          pixels = ctx.getImageData(0, 0, W, H).data;
+        } catch {
+          return null; // Tainted canvas — bail rather than throw.
+        }
+
+        const lum = (r: number, g: number, b: number) =>
+          0.299 * r + 0.587 * g + 0.114 * b;
+
+        // Dot grid: fixed vertical resolution, columns follow the aspect so
+        // cells stay square in the output viewBox.
+        const aspect = W / H;
+        const rows = 64;
+        const cols = Math.max(1, Math.round(rows * aspect));
+        const cw = W / cols;
+        const ch = H / rows;
+        // Sample a handful of points per cell; enough to find the dot center.
+        const stride = Math.max(1, Math.floor(Math.min(cw, ch) / 8));
+
+        // Background estimate from the four corners.
+        let bgR = 0;
+        let bgG = 0;
+        let bgB = 0;
+        const corners = [
+          [1, 1],
+          [W - 2, 1],
+          [1, H - 2],
+          [W - 2, H - 2],
+        ];
+        for (const [cx, cy] of corners) {
+          const i = (cy * W + cx) * 4;
+          bgR += pixels[i];
+          bgG += pixels[i + 1];
+          bgB += pixels[i + 2];
+        }
+        bgR /= 4;
+        bgG /= 4;
+        bgB /= 4;
+        const bgLum = lum(bgR, bgG, bgB);
+
+        // Per-cell: brightest sample wins (the dot's own color), and track the
+        // global peak so brightness maps to a full-size dot.
+        type Cell = { x: number; y: number; l: number; c: string };
+        const cells: Cell[] = [];
+        let peak = bgLum;
+        for (let jy = 0; jy < rows; jy++) {
+          const y0 = Math.floor(jy * ch);
+          const y1 = Math.min(H, Math.floor((jy + 1) * ch));
+          for (let ix = 0; ix < cols; ix++) {
+            const x0 = Math.floor(ix * cw);
+            const x1 = Math.min(W, Math.floor((ix + 1) * cw));
+            let bestL = -1;
+            let br = 0;
+            let bg2 = 0;
+            let bb = 0;
+            for (let y = y0; y < y1; y += stride) {
+              for (let x = x0; x < x1; x += stride) {
+                const i = (y * W + x) * 4;
+                const r = pixels[i];
+                const g = pixels[i + 1];
+                const b = pixels[i + 2];
+                const l = lum(r, g, b);
+                if (l > bestL) {
+                  bestL = l;
+                  br = r;
+                  bg2 = g;
+                  bb = b;
+                }
+              }
+            }
+            if (bestL < 0) continue;
+            if (bestL > peak) peak = bestL;
+            cells.push({
+              x: ix + 0.5,
+              y: jy + 0.5,
+              l: bestL,
+              c: `#${((1 << 24) + (br << 16) + (bg2 << 8) + bb).toString(16).slice(1)}`,
+            });
+          }
+        }
+
+        const range = Math.max(1e-3, peak - bgLum);
+        const parts: string[] = [];
+        parts.push(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${cols}" height="${rows}" viewBox="0 0 ${cols} ${rows}" shape-rendering="geometricPrecision">`
+        );
+        const includeBackground = opts?.includeBackground !== false;
+        if (includeBackground) {
+          const bgHex = `#${((1 << 24) + (Math.round(bgR) << 16) + (Math.round(bgG) << 8) + Math.round(bgB)).toString(16).slice(1)}`;
+          parts.push(`<rect width="${cols}" height="${rows}" fill="${bgHex}"/>`);
+        }
+        for (const cell of cells) {
+          // Normalize brightness above background, ease it, map to dot area.
+          let cov = (cell.l - bgLum) / range;
+          cov = Math.min(1, Math.max(0, cov));
+          cov = cov * cov * (3 - 2 * cov); // smoothstep
+          if (cov < 0.05) continue;
+          const radius = 0.5 * Math.sqrt(cov); // area-proportional, ≤ half a cell
+          parts.push(
+            `<circle cx="${cell.x.toFixed(3)}" cy="${cell.y.toFixed(3)}" r="${radius.toFixed(3)}" fill="${cell.c}"/>`
+          );
+        }
+        parts.push(`</svg>`);
+        return parts.join("");
+      },
     }),
     []
   );
